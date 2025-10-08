@@ -1,0 +1,89 @@
+---
+title: "Homework5"
+format: html
+editor: visual
+editor_options: 
+  chunk_output_type: console
+---
+
+## Task 1: Read in the Data and Modify
+
+load in necessary libraries
+```{r}
+library(tidyverse)
+```
+
+
+Reading in and creating object for the first csv file 
+```{r}
+student_mat_data <- read.csv("data/student-mat.csv")
+student_mat_data
+```
+
+Reading in and creating object for the second csv file
+```{r}
+student_por_data <- read.csv("data/student-por.csv")
+student_por_data
+```
+
+combine the two data frames locally 
+```{r}
+student_data <- c(student_mat_data, student_por_data)
+student_data
+```
+
+finding names of columns for each data frame
+```{r}
+colnames(student_mat_data)
+colnames(student_por_data)
+```
+
+read in and combine the data using functions from the tidyverse. Use inner_join on the variables used in their code. 
+```{r}
+mat_data <- read_delim("data/student-mat.csv", delim = ";")
+mat_data
+por_data <- read_delim("data/student-por.csv", delim = ";")
+por_data
+join_data <- inner_join(
+  mat_data,
+  por_data,
+  by = c("school", "sex", "age", "address", "famsize", "Pstatus", "Medu", "Fedu", "Mjob", "Fjob", "reason", "guardian", "traveltime", "studytime", "failures", "schoolsup", "famsup", "activities", "nursery", "higher", "internet", "romantic", "famrel", "freetime", "goout", "Dalc", "Walc", "health")
+)
+join_data
+
+
+# issues - the data is all connected by semi-colons so there is only one variable listed. Fixed by setting the delim equal to ;
+#second issue there was 0 observations - this is because I combined all of the variables when only some are used the same in both data frames. Took out G1, G2, G3, paid, and absences
+```
+
+Next choose four categorical variables and convert those into factor variables in each tibble. Use the same four variables in each and use the mutate function
+```{r}
+#creating factor version so the variables - school, sex, age, Pstatus
+
+in_data <- join_data |>
+  
+#convert school into factor
+mutate(
+    schoolF = factor(school,
+                     levels = c("GP", "MS"),
+                     labels = c("Gabriel Pereira", "Mousinho da Silveira")),
+    #convert sex into factor 
+    sexF = factor(sex,
+                  levels = c("M", "F"),
+                  labels = c("Male", "Female")),
+    #convert age into factor 
+    ageF = factor(age,
+                  levels = c("15", "16", "17", "18", "19", "20", "21", "22"),
+    ordered = TRUE)
+    #convert Pstatus into factor 
+    PstatusF = factor(Pstatus,
+                      levels = c("T", "A"),
+                      labels = c("Together", "Apart"))
+)
+```
+
+another way 
+unique(join_data$school)
+unique(join_data$sex)
+unique(join_data$age)
+unique(join_data$Pstatus)
