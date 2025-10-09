@@ -11,6 +11,8 @@ editor_options:
 load in necessary libraries
 ```{r}
 library(tidyverse)
+library(dplyr)
+library(ggplot2)
 ```
 
 
@@ -60,7 +62,7 @@ Next choose four categorical variables and convert those into factor variables i
 ```{r}
 #creating factor version so the variables - school, sex, age, Pstatus
 
-in_data <- join_data |>
+mat_por_data <- join_data |>
   
 #convert school into factor
 mutate(
@@ -73,8 +75,8 @@ mutate(
                   labels = c("Male", "Female")),
     #convert age into factor 
     ageF = factor(age,
-                  levels = c("15", "16", "17", "18", "19", "20", "21", "22"),
-    ordered = TRUE)
+                  levels = c("15", "16", "17", "18", "19", "20", "21", "22",
+    ordered = TRUE)),
     #convert Pstatus into factor 
     PstatusF = factor(Pstatus,
                       levels = c("T", "A"),
@@ -87,3 +89,83 @@ unique(join_data$school)
 unique(join_data$sex)
 unique(join_data$age)
 unique(join_data$Pstatus)
+
+
+## Task 2: Summarize the Data
+
+check how data on the combined data is stored
+```{r}
+mat_por_data
+```
+
+### Categorical Variables
+
+Create a one-way contingency table
+```{r}
+table(mat_por_data$schoolF)
+```
+From the study 287 students went to Gabriel Pereira school and 33 went to Mousinho da Silveira.
+
+Create a two-way contingency table
+```{r}
+table(mat_por_data$sexF, mat_por_data$PstatusF)
+```
+From the study 133 males had parents that were still together. 
+
+Create a three-way contingency table
+```{r}
+three_way <- table(mat_por_data$sexF, mat_por_data$PstatusF, mat_por_data$schoolF)
+three_way[, , "Gabriel Pereira"]
+```
+From the study 121 males that went to Gabriel Periera school had parents that were still together. 
+
+Create a conditional two-way table using table() 
+first method: subsetting the data with the filter()
+```{r}
+gp_data <- mat_por_data |>
+  filter(schoolF == "Gabriel Pereira")
+table(gp_data$sexF, gp_data$PstatusF)
+```
+
+second method: creating a three-way table and subsetting it 
+```{r}
+three_way <- table(mat_por_data$sexF, mat_por_data$ageF, mat_por_data$PstatusF)
+three_way[, , "Apart"]
+```
+
+create a two-way contingency table using group_by() and summarize() from dplyr. Then use pivot_wider() to make the result look more like the output from table()
+```{r}
+mat_por_data |>
+  group_by(schoolF, sexF) |>
+  summarize(count = n()) |>
+  pivot_wider(names_from = schoolF, values_from = count)
+```
+
+create a stacked bar graph and a side by side bar graph. give relevant x and y labels, and a title to the plots
+
+stacked bar graph
+```{r}
+ggplot(data = in_data, aes(x = sexF, fill = PstatusF)) +
+  geom_bar() +
+  labs(
+    title = "Parental Status by Sex",
+    x = "Sex",
+    y = "Count",
+    fill = "Parental Status"
+  )
+```
+
+side by side bar graph
+```{r}
+ggplot(data = in_data, aes(x = sexF, fill = PstatusF)) +
+  coord_flip() +
+  geom_bar() +
+  labs(
+    title = "Parental Status by Sex",
+    x = "Sex",
+    y = "Count",
+    fill = "Parental Status"
+  )
+```
+
+### Numeric Variables 
