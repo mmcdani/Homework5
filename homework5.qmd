@@ -2,6 +2,7 @@
 title: "Homework5"
 format: html
 editor: visual
+warning: FALSE
 editor_options: 
   chunk_output_type: console
 ---
@@ -16,42 +17,34 @@ library(ggplot2)
 ```
 
 
-Reading in and creating object for the first csv file 
-```{r}
-student_mat_data <- read.csv("data/student-mat.csv")
-student_mat_data
-```
-
-Reading in and creating object for the second csv file
-```{r}
-student_por_data <- read.csv("data/student-por.csv")
-student_por_data
-```
-
-combine the two data frames locally 
-```{r}
-student_data <- c(student_mat_data, student_por_data)
-student_data
-```
-
-finding names of columns for each data frame
-```{r}
-colnames(student_mat_data)
-colnames(student_por_data)
-```
-
-read in and combine the data using functions from the tidyverse. Use inner_join on the variables used in their code. 
+Reading in data from mat and por files 
 ```{r}
 mat_data <- read_delim("data/student-mat.csv", delim = ";")
 mat_data
 por_data <- read_delim("data/student-por.csv", delim = ";")
 por_data
+```
+
+combine the two data frames locally 
+```{r}
+student_data <- c(mat_data, por_data)
+student_data
+```
+
+finding names of columns for each data frame
+```{r}
+colnames(mat_data)
+colnames(por_data)
+```
+
+read in and combine the data using functions from the tidyverse. Use inner_join on the variables used in their code. 
+```{r}
 join_data <- inner_join(
   mat_data,
   por_data,
-  by = c("school", "sex", "age", "address", "famsize", "Pstatus", "Medu", "Fedu", "Mjob", "Fjob", "reason", "guardian", "traveltime", "studytime", "failures", "schoolsup", "famsup", "activities", "nursery", "higher", "internet", "romantic", "famrel", "freetime", "goout", "Dalc", "Walc", "health")
+  by = c("school", "sex", "age", "address", "famsize", "Pstatus", "Medu", "Fedu", "Mjob", "Fjob", "reason", "guardian", "traveltime", "studytime", "failures", "schoolsup", "famsup", "activities", "nursery", "higher", "internet", "romantic", "famrel", "freetime", "goout", "Dalc", "Walc", "health"),
+  suffix = c(".mat", ".por")
 )
-join_data
 
 
 # issues - the data is all connected by semi-colons so there is only one variable listed. Fixed by setting the delim equal to ;
@@ -145,7 +138,7 @@ create a stacked bar graph and a side by side bar graph. give relevant x and y l
 
 stacked bar graph
 ```{r}
-ggplot(data = in_data, aes(x = sexF, fill = PstatusF)) +
+ggplot(data = mat_por_data, aes(x = sexF, fill = PstatusF)) +
   geom_bar() +
   labs(
     title = "Parental Status by Sex",
@@ -157,9 +150,8 @@ ggplot(data = in_data, aes(x = sexF, fill = PstatusF)) +
 
 side by side bar graph
 ```{r}
-ggplot(data = in_data, aes(x = sexF, fill = PstatusF)) +
-  coord_flip() +
-  geom_bar() +
+ggplot(data = mat_por_data, aes(x = sexF, fill = PstatusF)) +
+  geom_bar(position = "dodge") +
   labs(
     title = "Parental Status by Sex",
     x = "Sex",
@@ -169,3 +161,116 @@ ggplot(data = in_data, aes(x = sexF, fill = PstatusF)) +
 ```
 
 ### Numeric Variables 
+
+Find measures of center and spread for age, absences, and (G1, G2, or G3)
+```{r}
+#age mean and median
+mat_por_data |>
+  group_by(age) |>
+  summarize(mean_age = mean(age),
+            median_age = median(age))
+
+#absences mean and median 
+mat_por_data |>
+  group_by(absences.mat) |>
+  summarize(mean_absences = mean(absences.mat),
+            median_absences = median(absences.mat))
+
+#G1 mean and median 
+mat_por_data |>
+  group_by(G1.mat) |>
+  summarize(mean_G1 = mean(G1.mat),
+            median_G1 = median(G1.mat))
+```
+
+find measures of center and spread across a single grouping variable for three of these variables - must use G3
+```{r}
+mat_por_data |>
+  group_by(schoolF) |>
+  summarise(
+    mean_age = mean(age),
+    median_age = median(age),
+    mean_abs = mean(absences.mat),
+    median_abs = median(absences.mat),
+    mean_G3 = mean(G3.mat),
+    median_G3 = median(G3.mat),
+    .groups = "drop"
+  )
+```
+
+find measures of center and spread across two grouping variables for three of these variables include G3
+```{r}
+mat_por_data |>
+  group_by(schoolF, sexF) |>
+  summarise(
+    mean_age = mean(age),
+    median_age = median(age),
+    mean_abs = mean(absences.mat),
+    median_abs = median(absences.mat),
+    mean_G3 = mean(G3.mat),
+    sd_G3 = sd(G3.mat),
+    .groups = "drop"
+  )
+```
+
+create correlation matrix between all of the numeric variables
+```{r}
+numeric_vars <- mat_por_data |>
+  select(age, absences.mat, absences.por, G1.mat, G1.por, G2.mat, G2.por, G3.mat, G3.por)
+
+round(cor(numeric_vars, use = "pairwise.complete.obs"), 2)
+```
+
+create a histogram, kernel density plot, and boxplot for two of the numeric variables across one of the categroical variables
+```{r}
+# histogram of G3 
+ggplot(mat_por_data, aes(x = G3.mat, fill = sexF)) +
+  geom_histogram(position = "identity", alpha = 0.6, bins = 20) +
+  labs(title = "Distribution of Grade 3 (G3.mat by Sex", x = "G3.mat", y = "Count")
+#density plot of absences by sex 
+ggplot(mat_por_data, aes(x = absences.mat, fill = sexF)) +
+  geom_density() +
+  labs(title = "Kernel Density of Absences by Sex", x = "Absences", y = "Density")
+#box plot forG3 by parental status 
+ggplot(mat_por_data, aes(x = PstatusF, y = G3.mat, fill = PstatusF)) +
+  geom_boxplot() +
+  labs(title = "Grade 3 by Parental Status", x = "Parental Status", y = "G3") +
+  theme(legend.position = "none")
+
+
+```
+
+create two scatter plots relating G3 variable to other numeric variables(put G3 on yaxis)
+
+scatter 1: G3 vs absences 
+```{r}
+ggplot(mat_por_data, aes(x = absences.mat, y = G3.mat, color = sexF)) +
+  geom_jitter(alpha = 0.6) +
+  labs(title = "G3 vs Absences Colored by Sex", x = "Absences", y = "Final Grade (G3)")
+
+```
+
+scatter 2: G3 vs G2
+```{r}
+ggplot(mat_por_data, aes(x = G2.mat, y = G3.mat, color = schoolF)) +
+  geom_jitter(alpha = 0.6) +
+  labs(title = "G3 vs G2 Colored by School", x = "G2", y = "G3")
+```
+
+facet by one variable 
+```{r}
+ggplot(mat_por_data, aes(x = G2.mat, y = G3.mat, color = sexF)) +
+  geom_jitter(alpha = 0.6) +
+  facet_wrap(~ schoolF) +
+  labs(title = "G3 vs G2 by School", x = "G2", y = "G3")
+```
+
+facet by two variables 
+```{r}
+ggplot(mat_por_data, aes(x = G2.mat, y = G3.mat, color = sexF)) +
+  geom_jitter(alpha = 0.6) +
+  facet_grid(schoolF ~ PstatusF) +
+  labs(title = "G3 vs G2 by School and Parental Status", x = "G2", y = "G3")
+```
+
+There is a strong positive correleation between G2 and G2. Grades increased between the second and theres test. There is a positive increase among males and females. The average score and distribution is approximatelty the same for both males and females.
